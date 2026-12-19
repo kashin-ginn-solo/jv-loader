@@ -7,10 +7,11 @@
 body{background:#0b1020;color:#e6ecff;font:15px system-ui,sans-serif;display:grid;place-items:center;height:100vh;margin:0}
 form{display:flex;flex-direction:column;gap:8px;width:min(92vw,360px)}
 input,button{padding:10px;border-radius:8px;border:1px solid #2a3558;background:#141b33;color:inherit;font:inherit}
-button{cursor:pointer}#e{color:#ff8a80;min-height:1.2em;font-size:13px}
+button{cursor:pointer}[hidden]{display:none!important}#e,#ge{color:#ff8a80;min-height:1.2em;font-size:13px}
 </style></head>
 <body>
-<form id="f"><input id="t" type="password" placeholder="Access token" autocomplete="off"><button>Open</button><div id="e"></div></form>
+<form id="g"><input id="p" type="password" placeholder="Password" autocomplete="off"><button>Unlock</button><div id="ge"></div></form>
+<form id="f" hidden><input id="t" type="password" placeholder="Access token" autocomplete="off"><button>Open</button><div id="e"></div></form>
 <script>
 const K='jv_token',R='kashin-ginn-solo/jarvis-assistant';
 const store={get:()=>{try{return localStorage.getItem(K)}catch{return null}},
@@ -26,6 +27,17 @@ document.getElementById('f').onsubmit=async e=>{e.preventDefault();
  const t=document.getElementById('t').value.trim();if(!t)return;
  store.set(t);
  try{await run(t)}catch(x){document.getElementById('e').textContent=x.message}};
-const saved=store.get();
-if(saved)run(saved).catch(x=>{document.getElementById('e').textContent=x.message});
+const SALT='b2b62b4ac70c68bb9b3bee03a42055a5',HASH='3b108da884110f11c63e83f6f8a53a57b8aaf6848f4324d703049b69dcabb12f',IT=600000;
+const hex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
+const unhex=s=>new Uint8Array(s.match(/../g).map(h=>parseInt(h,16)));
+async function pw(p){const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(p),'PBKDF2',false,['deriveBits']);
+ return hex(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:unhex(SALT),iterations:IT},k,256))}
+function proceed(){const s=store.get(),f=document.getElementById('f');
+ if(s)run(s).catch(x=>{f.hidden=false;document.getElementById('e').textContent=x.message});else f.hidden=false}
+document.getElementById('g').onsubmit=async e=>{e.preventDefault();const ge=document.getElementById('ge');ge.textContent='';
+ const h=await pw(document.getElementById('p').value);
+ if(h===HASH){try{sessionStorage.setItem('jv_ok','1')}catch{}document.getElementById('g').hidden=true;proceed()}
+ else{await new Promise(r=>setTimeout(r,1000));ge.textContent='Wrong password'}};
+let ok=false;try{ok=sessionStorage.getItem('jv_ok')==='1'}catch{}
+if(ok){document.getElementById('g').hidden=true;proceed()}
 </script></body></html>
